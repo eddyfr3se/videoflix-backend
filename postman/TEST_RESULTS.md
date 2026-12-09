@@ -82,3 +82,76 @@ acceptance result is claimed. Account, email and HLS collections follow later.
 The frontend start page was also opened in a browser: headline, login/sign-up
 controls and privacy/imprint links were visible. No account flow was submitted.
 A fresh clone installation and final submission checks remain scheduled.
+
+## Day 2 – 9 December 2026
+
+### Django regression
+
+```bash
+docker compose exec -T backend python manage.py test --verbosity 1
+docker compose exec -T backend python manage.py makemigrations --check --dry-run
+docker compose exec -T backend python manage.py migrate --check
+```
+
+All 28 tests passed in 4.261 seconds against a separate PostgreSQL test database,
+which Django removed afterwards. No migration changes or pending migrations.
+The first run found HTML escaping in the text mail URL (`&amp;` instead of `&`);
+the plain-text template was corrected and the regression passed afterwards.
+
+The twenty added tests cover exact registration output, inactive/hashed account
+storage, general input errors, case-insensitive duplicates and uniqueness races,
+untrusted origins, stale login cookies, post-commit delivery and transaction
+rollback, logged queue outages, activation success/reuse, malformed/unknown/
+wrong-user/expired links, allowed methods and multipart mail/error handling.
+Fast tests replace queue submission and capture mail locally; they are not
+evidence of an actual worker or SMTP connection.
+
+### Postman CLI
+
+```bash
+/Users/crauch/.local/bin/postman collection run postman/videoflix-setup.postman_collection.json --no-report-events --bail
+/Users/crauch/.local/bin/postman collection run postman/videoflix-account.postman_collection.json --no-report-events --bail
+python3 postman/prepare_activation.py
+/Users/crauch/.local/bin/postman collection run postman/videoflix-email.postman_collection.json --environment .local/postman-email.environment.json --no-report-events --bail
+```
+
+| Collection | Requests | Assertions | Failed | Exit status |
+| --- | ---: | ---: | ---: | ---: |
+| Setup | 5 | 11 | 0 | 0 |
+| Account registration/activation | 13 | 40 | 0 | 0 |
+| Activation from actual local mail | 3 | 8 | 0 | 0 |
+| Total | 21 | 59 | 0 | — |
+
+The first account run stopped at request 6: its generated password contained
+the same long identifier as the email and Django rejected it as too similar.
+Independent runtime passwords fixed the test data; password validation remained
+unchanged. The final account run passed all 13 requests. Dependent requests stop
+on prerequisite failure. No runtime credentials/tokens/cookies are exported in
+the collection files; the generated email environment stays local and ignored.
+
+### Real worker and browser
+
+- Registered a fresh fictitious account in the unchanged Academy frontend on
+  port 5500 against Docker/Nginx on port 8000.
+- Verified the account was inactive and Django password authentication rejected
+  it. This was an authentication-backend check, not the unimplemented login API.
+- The real RQ worker wrote one multipart activation email to `.local/emails/`.
+  Its text link had the correct frontend host, activation page and UID/token
+  query parameters. Opening that link in the browser showed
+  `Account successfully activated.`; the stored account became active and
+  Django password authentication then succeeded.
+- Separately, `prepare_activation.py` registered another runtime account and
+  obtained its link from the actual worker email. The email collection fetched
+  the frontend HTML, activated through the API and rejected reuse with 400.
+  Postman fetching HTML does not execute its JavaScript; the browser run above
+  supplies that separate evidence.
+
+Observed frontend defect: `shared/js/header.js`, `getHeaderTemplate()` has no
+activation-page branch or fallback. `setHeaderTemplate()` inserts its undefined
+return into `innerHTML`, so the activation header visibly contains `undefined`.
+Activation still succeeded. No frontend files were modified; retain for the
+later complete frontend review.
+
+Both API operations are marked complete in `API_CHECKLIST.md`. SMTP handoff,
+real inbox receipt, login API/JWT cookies, reset, video processing and streaming
+remain unverified. These results do not establish full project acceptance.

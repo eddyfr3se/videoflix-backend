@@ -6,10 +6,10 @@ Entwickelt im Rahmen des Weiterbildungsprogramms der Developer Akademie GmbH.
 
 ## Current status
 
-Day 1 provides the Docker infrastructure, PostgreSQL account model, Redis cache,
-RQ worker, Django admin and setup tests. The ten account/video API operations
-are not implemented yet. Registration, activation, JWT cookies, password reset
-and video processing follow in later stages.
+Days 1–2 provide the Docker infrastructure, PostgreSQL account model, Redis
+cache, RQ worker, Django admin, registration and email activation. Two of ten
+API operations are verified. JWT login/cookies, password reset and video
+processing follow in later stages. See [API checklist](API_CHECKLIST.md).
 
 ## Requirements
 
@@ -89,8 +89,8 @@ python3 -m http.server 5500 --bind 127.0.0.1 --directory ../Videoflix_Frontend
 ```
 
 Open <http://127.0.0.1:5500>. The frontend already targets
-`http://127.0.0.1:8000/api/`. Its account and video flows will remain unavailable
-until those API operations are implemented. Keep the frontend outside the
+`http://127.0.0.1:8000/api/`. Registration and activation work; login and video
+flows await their API operations. Keep the frontend outside the
 backend repository and preserve its license and attribution.
 
 Frontend revision checked: `eec23e014aabefacb22c02dbf1532aa3857ddd75`.
@@ -107,9 +107,40 @@ Frontend revision checked: `eec23e014aabefacb22c02dbf1532aa3857ddd75`.
 
 The default email backend writes messages to `.local/emails/` for local checks.
 It does not send SMTP mail. The Django test runner captures mail in memory.
-Activation and reset mail flows are not implemented yet. To send real email
-later, configure the SMTP values and set
+Registration creates an inactive account and queues activation mail after the
+database commit. The real RQ worker sends text and HTML alternatives. The link
+opens `pages/auth/activate.html?uid=...&token=...` in the separate frontend.
+Copy the entire link from the text part of the local mail and open it in a
+browser. Successful activation returns 200; invalid, expired or reused links
+return 400. `PASSWORD_RESET_TIMEOUT` sets link lifetime in seconds (default
+86400). The activation token uses a distinct signing salt from password reset.
+
+Registration returns exactly `user.id`, `user.email` and `token`, as required
+by the API documentation. This token is an activation token, not a login JWT.
+Because it is returned to the registering client, activation alone does not
+prove access to an email inbox. Actual mail receipt must be checked separately.
+
+Registration input errors return the same general message with 400; foreign
+browser origins receive 403. No JWT cookies are issued by these endpoints.
+The worker retries failed mail jobs twice. Queue submission failures are logged
+after commit: a 201 confirms account creation, not successful delivery. Inspect
+`docker compose logs backend` for errors. Failed jobs can be retried after
+fixing the mail configuration; if submission failed before a job existed,
+an administrator can queue a new message in `python manage.py shell`:
+
+```python
+from django.contrib.auth import get_user_model
+from auth_app.services import queue_activation_email
+from auth_app.tokens import activation_token
+
+user = get_user_model().objects.get(email="your-local-test-address@example.com")
+queue_activation_email(user.pk, activation_token.make_token(user))
+```
+
+To send SMTP mail later, configure the SMTP values and set
 `EMAIL_BACKEND=django.core.mail.backends.smtp.EmailBackend` locally.
+Apply environment changes with `docker compose up -d --force-recreate backend`.
+An SMTP acceptance result and receipt in the target inbox are separate checks.
 
 ## Checks
 
@@ -134,8 +165,29 @@ exported cookies. The installed Postman CLI can run it locally:
 
 The setup collection checks admin access boundaries, CORS and frontend
 availability. Its `/api/video/` preflight checks CORS middleware only; it does
-not establish a working video API. Account, email and HLS collections follow
-their implementations. See [test results](postman/TEST_RESULTS.md) and the
+not establish a working video API. The account collection covers registration,
+validation, activation and link reuse:
+
+```bash
+/Users/crauch/.local/bin/postman collection run postman/videoflix-account.postman_collection.json --no-report-events --bail
+```
+
+For an email test through the real worker, keep the default local file backend
+and start all backend services. Prepare a fresh fictitious account and its actual
+mail link using Python 3 (standard library only), then run the email collection:
+
+```bash
+python3 postman/prepare_activation.py
+/Users/crauch/.local/bin/postman collection run postman/videoflix-email.postman_collection.json --environment .local/postman-email.environment.json --no-report-events --bail
+```
+
+In Postman Desktop, import both the email collection and the generated local
+environment, then select that environment. Keep runtime values and cookies out
+of exported files. The helper requires local ports 8000/5500 and mail files
+under `.local/emails/`. It waits at most fifteen seconds. Re-run it for a fresh
+link after activation. It creates a fictitious account in the local development
+database; Django unit tests use their own separate database. HLS tests follow
+the video implementation. See [test results](postman/TEST_RESULTS.md) and the
 [development diary](DEVELOPMENT_DIARY.md) for completed checks and limitations.
 
 ## Academy sources
@@ -148,3 +200,9 @@ their implementations. See [test results](postman/TEST_RESULTS.md) and the
 The supplied `backend.Dockerfile`, `backend.entrypoint.sh`, `docker-compose.yml`,
 `nginx.conf` and `.dockerignore` are unchanged from Docker starter revision
 `d7d4850fad03c9ad09eacb845f4dd2e4acacc9fa`. Existing source notices are retained.
+
+The activation email follows the Academy design reference in
+`EmailTemplates_Backend/Designvorlage confirm_email Videoflix.png` from the
+separate frontend. Its logo URL points to that frontend's supplied `Logo.svg`;
+no frontend source or assets are included here. The Academy learning license is
+retained in [LICENSE.academy.md](LICENSE.academy.md) for the supplied design.

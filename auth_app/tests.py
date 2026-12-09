@@ -1,4 +1,4 @@
-"""Verify account storage before public API implementation."""
+"""Verify account storage and custom admin behavior."""
 
 from django.contrib.auth import authenticate, get_user_model
 from django.db import IntegrityError, transaction

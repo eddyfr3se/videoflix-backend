@@ -1,0 +1,420 @@
+{
+  "info": {
+    "name": "Videoflix - Account Registration and Activation",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Day 2 API contract checks. Runtime-only fictitious accounts and link tokens; default Cookie Jar, no exported credentials or cookies. Activation here uses the documented registration response. A separate real mail/worker/browser check is recorded in TEST_RESULTS.md."
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://127.0.0.1:8000/api/"
+    },
+    {
+      "key": "frontend_url",
+      "value": "http://127.0.0.1:5500"
+    }
+  ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "if (!pm.variables.get('run_email')) {",
+          "  const run = Date.now() + '-' + Math.floor(Math.random() * 1000000);",
+          "  pm.variables.set('run_email', 'postman-' + run + '@example.com');",
+          "  pm.variables.set('run_password', 'Cinema-' + pm.variables.replaceIn('{{$randomUUID}}') + '-48!');",
+          "}"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "01 Missing fields",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}register/",
+        "body": {
+          "mode": "raw",
+          "raw": "{}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Expected HTTP 400\", () => { pm.response.to.have.status(400); });",
+              "pm.test(\"Account data is not cached\", () => { pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'); });",
+              "pm.test(\"General validation error\", () => { pm.expect(pm.response.json()).to.deep.equal({detail: 'Please check your entries and try again.'}); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 Invalid email",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}register/",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"email\": \"invalid\", \"password\": \"{{run_password}}\", \"confirmed_password\": \"{{run_password}}\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Expected HTTP 400\", () => { pm.response.to.have.status(400); });",
+              "pm.test(\"Account data is not cached\", () => { pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'); });",
+              "pm.test(\"General validation error\", () => { pm.expect(pm.response.json()).to.deep.equal({detail: 'Please check your entries and try again.'}); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 Password mismatch",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}register/",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"email\": \"{{run_email}}\", \"password\": \"{{run_password}}\", \"confirmed_password\": \"different\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Expected HTTP 400\", () => { pm.response.to.have.status(400); });",
+              "pm.test(\"Account data is not cached\", () => { pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'); });",
+              "pm.test(\"General validation error\", () => { pm.expect(pm.response.json()).to.deep.equal({detail: 'Please check your entries and try again.'}); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 Weak password",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}register/",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"email\": \"{{run_email}}\", \"password\": \"123\", \"confirmed_password\": \"123\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Expected HTTP 400\", () => { pm.response.to.have.status(400); });",
+              "pm.test(\"Account data is not cached\", () => { pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'); });",
+              "pm.test(\"General validation error\", () => { pm.expect(pm.response.json()).to.deep.equal({detail: 'Please check your entries and try again.'}); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "05 Untrusted browser origin",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Origin",
+            "value": "http://untrusted.example"
+          }
+        ],
+        "url": "{{base_url}}register/",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"email\": \"{{run_email}}\", \"password\": \"{{run_password}}\", \"confirmed_password\": \"{{run_password}}\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Expected HTTP 403\", () => { pm.response.to.have.status(403); });",
+              "pm.test(\"Account data is not cached\", () => { pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "06 Register inactive account",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Origin",
+            "value": "{{frontend_url}}"
+          }
+        ],
+        "url": "{{base_url}}register/",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"email\": \"{{run_email}}\", \"password\": \"{{run_password}}\", \"confirmed_password\": \"{{run_password}}\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Expected HTTP 201\", () => { pm.response.to.have.status(201); });",
+              "pm.test(\"Account data is not cached\", () => { pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'); });",
+              "if (pm.response.code !== 201) { pm.execution.setNextRequest(null); } else {",
+              "pm.test(\"Exact response fields\", () => { pm.expect(Object.keys(pm.response.json()).sort()).to.deep.equal(['token', 'user']); });",
+              "pm.test(\"Exact user fields\", () => { pm.expect(Object.keys(pm.response.json().user).sort()).to.deep.equal(['email', 'id']); });",
+              "pm.test(\"Runtime account email\", () => { pm.expect(pm.response.json().user.email).to.equal(pm.variables.get('run_email')); });",
+              "pm.test(\"Numeric user ID\", () => { pm.expect(pm.response.json().user.id).to.be.a('number'); });",
+              "pm.test(\"Activation token is present\", () => { pm.expect(pm.response.json().token).to.be.a('string').and.not.empty; });",
+              "pm.test(\"No login cookies\", () => { pm.expect(pm.response.headers.has('Set-Cookie')).to.equal(false); });",
+              "if (pm.response.code !== 201 || !pm.response.json().token) { pm.execution.setNextRequest(null); } else {",
+              "  const data = pm.response.json(); pm.variables.set('uid', btoa(String(data.user.id)).replace(/=/g, '').replace(/\\+/g, '-').replace(/\\//g, '_'));",
+              "  pm.variables.set('activation_token', data.token);",
+              "}",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "07 Duplicate email",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}register/",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"email\": \"{{run_email}}\", \"password\": \"{{run_password}}\", \"confirmed_password\": \"{{run_password}}\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Expected HTTP 400\", () => { pm.response.to.have.status(400); });",
+              "pm.test(\"Account data is not cached\", () => { pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'); });",
+              "pm.test(\"General validation error\", () => { pm.expect(pm.response.json()).to.deep.equal({detail: 'Please check your entries and try again.'}); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "08 Invalid activation token",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}activate/{{uid}}/invalid/"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Expected HTTP 400\", () => { pm.response.to.have.status(400); });",
+              "pm.test(\"Account data is not cached\", () => { pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'); });",
+              "pm.test(\"General link error\", () => { pm.expect(pm.response.json()).to.deep.equal({message:'Invalid or expired activation link.'}); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "09 Unknown activation account",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}activate/OTk5OTk5OTk5OTk5/{{activation_token}}/"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Expected HTTP 400\", () => { pm.response.to.have.status(400); });",
+              "pm.test(\"Account data is not cached\", () => { pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "10 Activate from documented link parameters",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}activate/{{uid}}/{{activation_token}}/"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Expected HTTP 200\", () => { pm.response.to.have.status(200); });",
+              "pm.test(\"Account data is not cached\", () => { pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'); });",
+              "pm.test(\"Exact activation message\", () => { pm.expect(pm.response.json()).to.deep.equal({message:'Account successfully activated.'}); });",
+              "pm.test(\"Activation sets no login cookies\", () => { pm.expect(pm.response.headers.has('Set-Cookie')).to.equal(false); });",
+              "if (pm.response.code !== 200) { pm.execution.setNextRequest(null); }"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "11 Used activation token",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}activate/{{uid}}/{{activation_token}}/"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Expected HTTP 400\", () => { pm.response.to.have.status(400); });",
+              "pm.test(\"Account data is not cached\", () => { pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "12 Registration rejects GET",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}register/"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Expected HTTP 405\", () => { pm.response.to.have.status(405); });",
+              "pm.test(\"Account data is not cached\", () => { pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "13 Activation rejects POST",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}activate/{{uid}}/{{activation_token}}/",
+        "body": {
+          "mode": "raw",
+          "raw": "{}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Expected HTTP 405\", () => { pm.response.to.have.status(405); });",
+              "pm.test(\"Account data is not cached\", () => { pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'); });"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
