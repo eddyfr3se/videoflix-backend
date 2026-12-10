@@ -190,3 +190,32 @@ request returned 200 and replaced the access cookie. Clicking Logout returned
 200, removed both cookies and redirected to the login page. The dashboard's
 video request stays outside this acceptance step because the video endpoint
 is scheduled for Day 5.
+
+## Day 4 – 10 December 2026
+
+Django ran 48 tests on PostgreSQL using
+`docker compose exec -T backend python manage.py test --verbosity 1`.
+The migration checks found no model changes or unapplied migrations. The nine
+new tests cover the account email response, RQ dispatch boundary, mail content,
+expiration, malformed and reused links, password rules and session revocation.
+
+Postman CLI ran five collections with `--no-report-events --bail`. The new
+reset collection used a fresh test account, a link from the local RQ worker
+email and the Cookie Jar. The old password and refresh cookie returned 401.
+Password change and login with the new password returned 200. An invalid
+token, invalid password data and a reused link returned 400.
+
+| Collection | Requests | Assertions | Failures |
+| --- | ---: | ---: | ---: |
+| Setup | 5 | 11 | 0 |
+| Registration and activation | 13 | 40 | 0 |
+| Cookie sessions | 12 | 37 | 0 |
+| Activation from worker email | 3 | 8 | 0 |
+| Password reset | 13 | 16 | 0 |
+| Total | 46 | 112 | 0 |
+
+In Chrome via Playwright, the original frontend sent a reset request for a
+separate test account. The RQ worker wrote the multipart reset email to the
+local file backend. Its link opened the password form. The API accepted the
+new password and the frontend signed in with it. SMTP delivery to an external
+inbox remains unverified.

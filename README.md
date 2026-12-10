@@ -6,9 +6,9 @@ Entwickelt im Rahmen des Weiterbildungsprogramms der Developer Akademie GmbH.
 
 ## Current status
 
-Days 1–3 provide the Docker stack, registration, email activation and cookie
-sessions. Five of ten API operations are verified. Password reset and video
-processing follow in later stages.
+The Docker stack supports registration, email activation, cookie sessions and
+password reset. Seven of ten API operations are verified. Video processing and
+streaming follow in later stages.
 
 ## Requirements
 
@@ -163,6 +163,24 @@ fresh fictitious account. Keep the cookie store and runtime values local.
 ```bash
 /Users/crauch/.local/bin/postman collection run postman/videoflix-sessions.postman_collection.json --no-report-events --bail
 ```
+
+## Password reset
+
+Open **Forgot password?** in the separate frontend. For a local account, open
+the reset link from the message in `.local/emails/`. After choosing a new
+password, log in again. Links expire after `PASSWORD_RESET_TIMEOUT` seconds
+and can be used once. Changing the password revokes existing API sessions.
+
+To run the Postman reset collection with a fresh test account and a link
+from the RQ worker:
+
+```bash
+python3 postman/prepare_password_reset.py
+/Users/crauch/.local/bin/postman collection run postman/videoflix-password-reset.postman_collection.json --environment .local/postman-password-reset.environment.json --no-report-events --bail
+```
+
+In Postman Desktop select the generated environment and leave the Cookie Jar
+enabled. Prepare a fresh link for each run.
 
 ## Checks
 

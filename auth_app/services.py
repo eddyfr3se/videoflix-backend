@@ -29,8 +29,8 @@ def register_account(data):
     return {"user": user, "token": token}
 
 
-def get_activation_user(uidb64):
-    """Decode the identifier and lock the account for activation."""
+def get_locked_user(uidb64):
+    """Decode the identifier and lock the matching account."""
     user_model = get_user_model()
     try:
         user_id = urlsafe_base64_decode(uidb64).decode()
@@ -42,7 +42,7 @@ def get_activation_user(uidb64):
 @transaction.atomic
 def activate_account(uidb64, token):
     """Activate once, rejecting malformed, expired and already-used links."""
-    user = get_activation_user(uidb64)
+    user = get_locked_user(uidb64)
     if user is None or user.is_active:
         return False
     if not activation_token.check_token(user, token):

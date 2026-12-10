@@ -71,3 +71,28 @@ class LoginSerializer(serializers.Serializer):
         if user is None:
             raise AuthenticationFailed("Invalid email or password.")
         return {"user": user}
+
+
+class PasswordResetSerializer(serializers.Serializer):
+    """Validate the email address receiving a reset link."""
+
+    email = serializers.EmailField(max_length=254)
+
+
+class PasswordConfirmSerializer(serializers.Serializer):
+    """Require the documented password fields and matching values."""
+
+    new_password = serializers.CharField(
+        write_only=True, trim_whitespace=False, max_length=128,
+    )
+    confirm_password = serializers.CharField(
+        write_only=True, trim_whitespace=False, max_length=128,
+    )
+
+    def validate(self, attrs):
+        """Reject a mismatched password confirmation."""
+        if attrs["new_password"] != attrs["confirm_password"]:
+            raise serializers.ValidationError(
+                {"confirm_password": "Passwords do not match."},
+            )
+        return attrs

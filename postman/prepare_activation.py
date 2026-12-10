@@ -31,7 +31,7 @@ def register_test_account(email):
             raise RuntimeError("Registration did not return 201.")
 
 
-def read_activation_link(path, email):
+def read_activation_link(path, email, page="activate"):
     """Extract the link from the recipient's actual local text email."""
     message = BytesParser(policy=policy.default).parsebytes(path.read_bytes())
     if message["To"] != email:
@@ -39,19 +39,20 @@ def read_activation_link(path, email):
     part = message.get_body(preferencelist=("plain",))
     if part is None:
         return None
-    match = re.search(r"http://127\.0\.0\.1:5500/\S+", part.get_content())
+    prefix = f"{FRONTEND_URL}/pages/auth/{page}.html?"
+    match = re.search(re.escape(prefix) + r"\S+", part.get_content())
     return match.group() if match else None
 
 
-def wait_for_activation_email(email):
+def wait_for_activation_email(email, page="activate"):
     """Wait up to fifteen seconds for the real worker's file-backend mail."""
     for _ in range(60):
         for path in (ROOT / ".local" / "emails").glob("*.log"):
-            link = read_activation_link(path, email)
+            link = read_activation_link(path, email, page)
             if link:
                 return link
         time.sleep(0.25)
-    raise RuntimeError("No activation mail found; check backend/worker logs.")
+    raise RuntimeError("No account mail found; check backend/worker logs.")
 
 
 def write_environment(email, link):

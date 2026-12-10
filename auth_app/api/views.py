@@ -1,9 +1,14 @@
 """Expose registration and account activation."""
 
+from django.core.exceptions import ValidationError as PasswordValidationError
+from rest_framework.exceptions import ValidationError
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from auth_app.passwords import (
+    InvalidResetLink, confirm_password_reset, queue_password_reset,
+)
 from auth_app.services import activate_account
 
 from .authentication import CookieRefreshAuthentication
@@ -11,7 +16,10 @@ from .permissions import HasTrustedOrigin
 from .responses import (
     create_login_response, create_logout_response, create_refresh_response,
 )
-from .serializers import LoginSerializer, RegistrationSerializer
+from .serializers import (
+    LoginSerializer, PasswordConfirmSerializer, PasswordResetSerializer,
+    RegistrationSerializer,
+)
 from .sessions import revoke_session
 
 
@@ -103,3 +111,40 @@ class LogoutView(RefreshCookieView):
         """Blacklist refresh and invalidate this session's access tokens."""
         revoke_session(request.auth["jti"])
         return create_logout_response()
+
+
+class PasswordResetView(PublicAccountView):
+    """Request a password reset without revealing account existence."""
+
+    permission_classes = [HasTrustedOrigin]
+    http_method_names = ["post", "options"]
+
+    def post(self, request):
+        """Queue the email lookup and return the documented response."""
+        serializer = PasswordResetSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        queue_password_reset(serializer.validated_data["email"])
+        detail = "An email has been sent to reset your password."
+        return Response({"detail": detail})
+
+
+class PasswordConfirmView(PublicAccountView):
+    """Change a password using a valid reset link."""
+
+    permission_classes = [HasTrustedOrigin]
+    http_method_names = ["post", "options"]
+
+    def post(self, request, uidb64, token):
+        """Validate the new password and consume the reset link."""
+        serializer = PasswordConfirmSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        try:
+            password = serializer.validated_data["new_password"]
+            confirm_password_reset(uidb64, token, password)
+        except InvalidResetLink as error:
+            raise ValidationError("Invalid or expired reset link.") from error
+        except PasswordValidationError as error:
+            errors = {"new_password": error.messages}
+            raise ValidationError(errors) from error
+        detail = "Your Password has been successfully reset."
+        return Response({"detail": detail})

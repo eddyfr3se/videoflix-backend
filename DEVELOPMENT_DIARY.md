@@ -42,3 +42,13 @@
   assertions across four collections. Verified automatic refresh and logout
   in Chrome with the course frontend.
 - Checked off five of ten operations. Password reset follows in Day 4.
+
+## Day 4 – 10 December 2026
+
+- Added password reset and confirmation. All valid email addresses get the
+  same response. The RQ worker sends local mail for eligible accounts.
+- Added single-use links and revocation of existing API sessions when a
+  password changes.
+- Passed 48 Django tests and 46 Postman requests with 112 assertions.
+  Verified the reset form, worker email and new login in Chrome.
+- Verified seven of ten API operations. Video catalog and streaming remain.
