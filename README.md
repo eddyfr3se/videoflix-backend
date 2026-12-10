@@ -7,8 +7,8 @@ Entwickelt im Rahmen des Weiterbildungsprogramms der Developer Akademie GmbH.
 ## Current status
 
 The Docker stack supports account flows, admin video uploads and the protected
-video catalog. Eight of ten API operations are verified. Video processing and
-streaming follow in later stages.
+video catalog. The RQ worker generates thumbnails and three HLS renditions.
+Eight of ten API operations are verified. Protected playback follows.
 
 ## Requirements
 
@@ -164,14 +164,21 @@ and can be used once. Changing the password revokes existing API sessions.
 
 ## Add a video
 
-In Django admin, open **Videos → Add video**. Enter a title, description and
-category, then upload an original video (MP4, MOV, MKV or WebM). Upload a JPEG,
-PNG or WebP thumbnail to make the video appear in the catalog. Entries with
-thumbnails are listed newest first at `GET /api/video/` for signed-in users.
+In Django admin, open **Videos → Add video**. Enter the metadata and upload
+an original video (MP4, MOV, MKV or WebM). After the save commits, the RQ
+worker generates a JPEG thumbnail and 480p, 720p and 1080p HLS files.
+The admin list shows each video's processing status. Once it is **Ready**,
+the video appears in the signed-in catalog.
 
-Nginx serves thumbnails under `/media/thumbnail/`. The original stays under
-`private_media/originals/`. This stage covers catalog browsing. To play a video,
-the later processing and HLS endpoints are required.
+Use **Queue pending uploads or retry failed videos** in the admin to
+process uploads from before this feature or retry after fixing a failure.
+Check the worker messages with `docker compose logs backend`. Metadata
+edits keep the existing output. Replacing the original queues a fresh
+generation. Committed replacement and deletion remove the detached files.
+
+Nginx serves thumbnails under `/media/thumbnail/`. Originals and HLS files
+stay under `private_media/`. The protected streaming endpoints will serve
+the generated playlists and segments in the next stage.
 
 ## Checks
 

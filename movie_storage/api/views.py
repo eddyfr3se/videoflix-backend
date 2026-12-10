@@ -12,10 +12,12 @@ from .serializers import VideoSerializer
 
 @method_decorator(never_cache, name="dispatch")
 class VideoListView(ListAPIView):
-    """Return catalog entries with a thumbnail in newest-first order."""
+    """Return catalog entries with completed video processing."""
 
     permission_classes = [IsAuthenticated]
     serializer_class = VideoSerializer
-    queryset = Video.objects.exclude(thumbnail="")
+    queryset = Video.objects.filter(state=Video.State.READY).exclude(
+        thumbnail="",
+    )
     pagination_class = None
     http_method_names = ["get", "head", "options"]

@@ -71,10 +71,13 @@ class VideoCatalogTests(APITestCase):
 
     def create_video(self, title, thumbnail):
         """Create a catalog record without needing fixture binaries."""
-        return Video.objects.create(
+        video = Video.objects.create(
             title=title, description="A local sample", category="Drama",
             source_file="originals/local.mp4", thumbnail=thumbnail,
         )
+        if thumbnail:
+            Video.objects.filter(pk=video.pk).update(state=Video.State.READY)
+        return video
 
     def assert_catalog_row(self, row, video):
         """Check exact fields, ISO date and absolute thumbnail location."""

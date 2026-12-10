@@ -243,3 +243,25 @@ inbox remains unverified.
 - The documented 500 is a general server-error response. The run did not
   deliberately interrupt the database to simulate it. Encoding jobs and HLS
   playback remain outside the scope of this stage.
+
+## Day 6 – 10 December 2026
+
+- Applied `movie_storage.0002` and restarted the backend and its RQ worker.
+  `docker compose exec -T backend python manage.py test --verbosity 1`
+  passed 63 tests. Migration and dependency checks passed.
+- The nine new tests cover post-commit scheduling and rollback, duplicate
+  jobs, failure and retry, replacement and deletion cleanup, stale worker
+  results and concurrent metadata edits. The first run exposed a mocked
+  function in the queue-failure test. The test now invokes the real function
+  with a simulated connection failure.
+- The running RQ worker processed a generated five-second clip with audio.
+  FFprobe verified H.264 in 854×480, 1280×720 and 1920×1080 with two readable
+  segments per rendition. The render produced a valid JPEG. A metadata edit
+  kept the finished generation. A corrupt replacement failed and left no
+  partial rendition. A valid replacement succeeded. Deleting the fixture
+  removed its source, thumbnail and HLS files.
+- Postman verified the processed catalog again with 7 requests and 12
+  assertions. The generated thumbnail returned 200 as JPEG. An HTTP probe
+  against the public Nginx media path for the private playlist returned 404.
+- Eight API operations remain verified. The HLS outputs were probed locally.
+  HTTP streaming and player playback are planned for Day 7.

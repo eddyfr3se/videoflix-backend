@@ -63,3 +63,13 @@
   Uploaded a generated clip in the admin and confirmed its thumbnail
   appeared under Drama in the course frontend.
 - Verified eight of ten API operations. Video processing and HLS follow.
+
+## Day 6 – 10 December 2026
+
+- Queued video uploads after commit and added processing status and retry
+  to the admin. Metadata changes leave the current generation in place.
+- Generated JPEG thumbnails and private 480p, 720p and 1080p HLS files
+  with FFmpeg. The catalog displays completed videos.
+- Verified real RQ processing, a corrupt input, source replacement and
+  deletion. Passed 63 Django tests and 12 Postman assertions.
+- Kept the API tally at eight of ten. Protected playback is the next stage.
