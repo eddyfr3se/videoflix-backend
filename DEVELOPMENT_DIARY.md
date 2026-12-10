@@ -52,3 +52,14 @@
 - Passed 48 Django tests and 46 Postman requests with 112 assertions.
   Verified the reset form, worker email and new login in Chrome.
 - Verified seven of ten API operations. Video catalog and streaming remain.
+
+## Day 5 – 10 December 2026
+
+- Added video metadata, categories and staff uploads in Django admin.
+  Original files stay private and thumbnails are served by Nginx.
+- Added the cookie-protected catalog with the six contract fields and
+  newest-first ordering. Entries appear once a thumbnail is present.
+- Passed 54 Django tests and 7 new Postman requests with 12 assertions.
+  Uploaded a generated clip in the admin and confirmed its thumbnail
+  appeared under Drama in the course frontend.
+- Verified eight of ten API operations. Video processing and HLS follow.

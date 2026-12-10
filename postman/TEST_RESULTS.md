@@ -222,3 +222,24 @@ separate test account. The RQ worker wrote the multipart reset email to the
 local file backend. Its link opened the password form. The API accepted the
 new password and the frontend signed in with it. SMTP delivery to an external
 inbox remains unverified.
+
+## Day 5 – 10 December 2026
+
+- Docker built with the pinned Pillow dependency and applied
+  `movie_storage.0001_initial` to PostgreSQL.
+- Django passed 54 tests. The six new tests cover staff upload and edit,
+  file validation, separate public and private storage paths, access cookies,
+  read-only methods, and the empty and populated catalog. Migration and
+  dependency checks passed.
+- The local video-catalog collection passed 7 requests and 12 assertions.
+  It checked 401 before login and after logout, the six catalog fields,
+  newest-first ordering, a 200 PNG thumbnail and 404 for the original's
+  hypothetical public media URL.
+- In Chrome, a two-second FFmpeg test pattern and its cover were uploaded in
+  the Django admin. The Academy frontend requested the catalog with a real
+  login cookie and rendered the Drama thumbnail. The first browser check
+  found two links to the same saved admin entry. Targeting the results table
+  resolved the selector and confirmed the existing upload.
+- The documented 500 is a general server-error response. The run did not
+  deliberately interrupt the database to simulate it. Encoding jobs and HLS
+  playback remain outside the scope of this stage.

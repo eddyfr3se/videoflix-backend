@@ -6,8 +6,8 @@ Entwickelt im Rahmen des Weiterbildungsprogramms der Developer Akademie GmbH.
 
 ## Current status
 
-The Docker stack supports registration, email activation, cookie sessions and
-password reset. Seven of ten API operations are verified. Video processing and
+The Docker stack supports account flows, admin video uploads and the protected
+video catalog. Eight of ten API operations are verified. Video processing and
 streaming follow in later stages.
 
 ## Requirements
@@ -88,9 +88,8 @@ python3 -m http.server 5500 --bind 127.0.0.1 --directory ../Videoflix_Frontend
 ```
 
 Open <http://127.0.0.1:5500>. The frontend already targets
-`http://127.0.0.1:8000/api/`. Registration, activation and the login session work. Video browsing awaits
-its API operation. Keep the frontend outside the
-backend repository and preserve its license and attribution.
+`http://127.0.0.1:8000/api/`. Sign in with an active account to view the video
+catalog. Keep the frontend separate and preserve its license and attribution.
 
 Frontend revision checked: `eec23e014aabefacb22c02dbf1532aa3857ddd75`.
 
@@ -162,6 +161,17 @@ Open **Forgot password?** in the separate frontend. For a local account, open
 the reset link from the message in `.local/emails/`. After choosing a new
 password, log in again. Links expire after `PASSWORD_RESET_TIMEOUT` seconds
 and can be used once. Changing the password revokes existing API sessions.
+
+## Add a video
+
+In Django admin, open **Videos → Add video**. Enter a title, description and
+category, then upload an original video (MP4, MOV, MKV or WebM). Upload a JPEG,
+PNG or WebP thumbnail to make the video appear in the catalog. Entries with
+thumbnails are listed newest first at `GET /api/video/` for signed-in users.
+
+Nginx serves thumbnails under `/media/thumbnail/`. The original stays under
+`private_media/originals/`. This stage covers catalog browsing. To play a video,
+the later processing and HLS endpoints are required.
 
 ## Checks
 

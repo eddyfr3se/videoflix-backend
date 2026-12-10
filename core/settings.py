@@ -32,6 +32,7 @@ INSTALLED_APPS = [
     "corsheaders",
     "django_rq",
     "auth_app",
+    "movie_storage",
 ]
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
@@ -117,16 +118,20 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 STATIC_URL = "/static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
+MEDIA_URL = "/media/"
+MEDIA_ROOT = BASE_DIR / "media"
+# Nginx serves MEDIA_ROOT publicly; keep originals and streams elsewhere.
+PRIVATE_MEDIA_ROOT = BASE_DIR / "private_media"
 STORAGES = {
+    "private_videos": {
+        "BACKEND": "movie_storage.storage.PrivateVideoStorage",
+        "OPTIONS": {"location": PRIVATE_MEDIA_ROOT},
+    },
     "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
     "staticfiles": {
         "BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage",
     },
 }
-MEDIA_URL = "/media/"
-MEDIA_ROOT = BASE_DIR / "media"
-# Nginx serves MEDIA_ROOT publicly; keep originals and streams elsewhere.
-PRIVATE_MEDIA_ROOT = BASE_DIR / "private_media"
 
 EMAIL_BACKEND = os.environ.get(
     "EMAIL_BACKEND", "django.core.mail.backends.filebased.EmailBackend",
