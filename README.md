@@ -156,31 +156,12 @@ Other sessions stay usable. Changing the password invalidates the tokens
 previously issued for that account. The application validates trusted Origins
 on login, refresh and logout.
 
-Import `postman/videoflix-sessions.postman_collection.json` and run the entire
-collection with the Cookie Jar enabled and a clean cookie store. It creates a
-fresh fictitious account. Keep the cookie store and runtime values local.
-
-```bash
-/Users/crauch/.local/bin/postman collection run postman/videoflix-sessions.postman_collection.json --no-report-events --bail
-```
-
 ## Password reset
 
 Open **Forgot password?** in the separate frontend. For a local account, open
 the reset link from the message in `.local/emails/`. After choosing a new
 password, log in again. Links expire after `PASSWORD_RESET_TIMEOUT` seconds
 and can be used once. Changing the password revokes existing API sessions.
-
-To run the Postman reset collection with a fresh test account and a link
-from the RQ worker:
-
-```bash
-python3 postman/prepare_password_reset.py
-/Users/crauch/.local/bin/postman collection run postman/videoflix-password-reset.postman_collection.json --environment .local/postman-password-reset.environment.json --no-report-events --bail
-```
-
-In Postman Desktop select the generated environment and leave the Cookie Jar
-enabled. Prepare a fresh link for each run.
 
 ## Checks
 
@@ -195,40 +176,8 @@ docker compose exec -T backend python -m pip check
 Django creates and removes a separate PostgreSQL test database. It does not
 reuse the development database for test records.
 
-Import `postman/videoflix-setup.postman_collection.json` into Postman. It uses
-`base_url`, `server_url` and `frontend_url`, with no stored credentials or
-exported cookies. The installed Postman CLI can run it locally:
-
-```bash
-/Users/crauch/.local/bin/postman collection run postman/videoflix-setup.postman_collection.json --no-report-events --bail
-```
-
-The setup collection checks admin access boundaries, CORS and frontend
-availability. Its `/api/video/` preflight checks CORS middleware only; it does
-not establish a working video API. The account collection covers registration,
-validation, activation and link reuse:
-
-```bash
-/Users/crauch/.local/bin/postman collection run postman/videoflix-account.postman_collection.json --no-report-events --bail
-```
-
-For an email test through the real worker, keep the default local file backend
-and start all backend services. Prepare a fresh fictitious account and its actual
-mail link using Python 3 (standard library only), then run the email collection:
-
-```bash
-python3 postman/prepare_activation.py
-/Users/crauch/.local/bin/postman collection run postman/videoflix-email.postman_collection.json --environment .local/postman-email.environment.json --no-report-events --bail
-```
-
-In Postman Desktop, import both the email collection and the generated local
-environment, then select that environment. Keep runtime values and cookies out
-of exported files. The helper requires local ports 8000/5500 and mail files
-under `.local/emails/`. It waits at most fifteen seconds. Re-run it for a fresh
-link after activation. It creates a fictitious account in the local development
-database; Django unit tests use their own separate database. HLS tests follow
-the video implementation. See [test results](postman/TEST_RESULTS.md) and the
-[development diary](DEVELOPMENT_DIARY.md) for completed checks and limitations.
+See [test results](postman/TEST_RESULTS.md) and the
+[development diary](DEVELOPMENT_DIARY.md) for completed checks.
 
 ## Academy sources
 

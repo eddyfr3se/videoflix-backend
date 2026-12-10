@@ -23,8 +23,8 @@ logs/
 htmlcov/
 .pytest_cache/
 .ruff_cache/
-postman/.runtime/
-postman/*environment.local.json
+/postman/*
+!/postman/TEST_RESULTS.md
 frontend/
 Videoflix_Frontend/
 

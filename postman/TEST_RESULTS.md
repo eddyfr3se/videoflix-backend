@@ -1,5 +1,8 @@
 # Videoflix test results
 
+Postman commands below record local runs. The collections and helper scripts
+are kept in the developer workspace.
+
 ## Day 1 – 8 December 2026
 
 ### Django and container checks
