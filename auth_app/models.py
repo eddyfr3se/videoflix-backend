@@ -1,5 +1,6 @@
 """Store accounts with unique email addresses."""
 
+from django.conf import settings
 from django.contrib.auth.models import AbstractUser
 from django.db import models
 from django.db.models.functions import Lower
@@ -29,3 +30,13 @@ class User(AbstractUser):
         """Normalize email for manager and admin writes."""
         self.email = self.email.strip().lower()
         super().save(*args, **kwargs)
+
+
+class AuthSession(models.Model):
+    """Track a login and allow immediate access token revocation."""
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE,
+    )
+    refresh_jti = models.CharField(max_length=255, unique=True)
+    expires_at = models.DateTimeField()

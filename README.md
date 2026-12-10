@@ -6,10 +6,9 @@ Entwickelt im Rahmen des Weiterbildungsprogramms der Developer Akademie GmbH.
 
 ## Current status
 
-Days 1–2 provide the Docker infrastructure, PostgreSQL account model, Redis
-cache, RQ worker, Django admin, registration and email activation. Two of ten
-API operations are verified. JWT login/cookies, password reset and video
-processing follow in later stages. See [API checklist](API_CHECKLIST.md).
+Days 1–3 provide the Docker stack, registration, email activation and cookie
+sessions. Five of ten API operations are verified. Password reset and video
+processing follow in later stages.
 
 ## Requirements
 
@@ -89,8 +88,8 @@ python3 -m http.server 5500 --bind 127.0.0.1 --directory ../Videoflix_Frontend
 ```
 
 Open <http://127.0.0.1:5500>. The frontend already targets
-`http://127.0.0.1:8000/api/`. Registration and activation work; login and video
-flows await their API operations. Keep the frontend outside the
+`http://127.0.0.1:8000/api/`. Registration, activation and the login session work. Video browsing awaits
+its API operation. Keep the frontend outside the
 backend repository and preserve its license and attribution.
 
 Frontend revision checked: `eec23e014aabefacb22c02dbf1532aa3857ddd75`.
@@ -141,6 +140,29 @@ To send SMTP mail later, configure the SMTP values and set
 `EMAIL_BACKEND=django.core.mail.backends.smtp.EmailBackend` locally.
 Apply environment changes with `docker compose up -d --force-recreate backend`.
 An SMTP acceptance result and receipt in the target inbox are separate checks.
+
+## Login session
+
+Login accepts an activated user's email and password. The response follows the
+contract by returning the email under `user.username`. The two host-only JWT
+cookies use `HttpOnly`, `SameSite=Lax` and path `/`. Local HTTP runs with Secure
+disabled. Set `JWT_COOKIE_SECURE=True` for HTTPS.
+
+Access defaults to 30 minutes and refresh to one day. The course frontend
+refreshes every 20 minutes. Refresh requires its cookie and returns the same
+new access token in the response cookie and documented `access` field. Logout
+requires the refresh cookie, expires both cookies and revokes that login.
+Other sessions stay usable. Changing the password invalidates the tokens
+previously issued for that account. The application validates trusted Origins
+on login, refresh and logout.
+
+Import `postman/videoflix-sessions.postman_collection.json` and run the entire
+collection with the Cookie Jar enabled and a clean cookie store. It creates a
+fresh fictitious account. Keep the cookie store and runtime values local.
+
+```bash
+/Users/crauch/.local/bin/postman collection run postman/videoflix-sessions.postman_collection.json --no-report-events --bail
+```
 
 ## Checks
 

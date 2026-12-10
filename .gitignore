@@ -27,3 +27,5 @@ postman/.runtime/
 postman/*environment.local.json
 frontend/
 Videoflix_Frontend/
+
+.playwright-cli/

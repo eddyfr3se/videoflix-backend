@@ -1,6 +1,7 @@
 """Configure the containerized Videoflix backend."""
 
 import os
+from datetime import timedelta
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -88,9 +89,25 @@ AUTH_PASSWORD_VALIDATORS = [
     )
 ]
 REST_FRAMEWORK = {
+    "DEFAULT_AUTHENTICATION_CLASSES": [
+        "auth_app.api.authentication.CookieJWTAuthentication",
+    ],
     "DEFAULT_PERMISSION_CLASSES": [
         "rest_framework.permissions.IsAuthenticated",
     ],
+}
+JWT_COOKIE_SECURE = os.environ.get(
+    "JWT_COOKIE_SECURE", str(not DEBUG),
+).lower() == "true"
+SIMPLE_JWT = {
+    "ACCESS_TOKEN_LIFETIME": timedelta(
+        minutes=int(os.environ.get("JWT_ACCESS_MINUTES", "30")),
+    ),
+    "REFRESH_TOKEN_LIFETIME": timedelta(
+        days=int(os.environ.get("JWT_REFRESH_DAYS", "1")),
+    ),
+    "ROTATE_REFRESH_TOKENS": False,
+    "CHECK_REVOKE_TOKEN": True,
 }
 LANGUAGE_CODE = "en-us"
 TIME_ZONE = "UTC"

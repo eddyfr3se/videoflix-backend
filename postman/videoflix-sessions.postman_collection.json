@@ -1,0 +1,395 @@
+{
+  "info": {
+    "name": "Videoflix - Cookie Sessions",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Run as a collection with the default Cookie Jar and no stored cookies. Credentials and activation tokens exist only at runtime."
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://127.0.0.1:8000/api/"
+    },
+    {
+      "key": "frontend_url",
+      "value": "http://127.0.0.1:5500"
+    }
+  ],
+  "item": [
+    {
+      "name": "01 Register local test account",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Origin",
+            "value": "{{frontend_url}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}register/",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"email\": \"{{session_email}}\", \"password\": \"{{session_password}}\", \"confirmed_password\": \"{{session_password}}\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.variables.set('session_email', 'postman-session-' + Date.now() + '-' + Math.floor(Math.random() * 1000000) + '@example.com');",
+              "pm.variables.set('session_password', 'Cinema-' + pm.variables.replaceIn('{{$randomUUID}}') + '-48!');"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+              "if (pm.response.code !== 201) { pm.execution.setNextRequest(null); throw new Error('Prerequisite failed'); }",
+              "pm.test('No cache', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+              "const data = pm.response.json(); pm.variables.set('session_uid', btoa(String(data.user.id)).replace(/=/g, '')); pm.variables.set('session_activation', data.token);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 Reject inactive login",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Origin",
+            "value": "{{frontend_url}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}login/",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"email\": \"{{session_email}}\", \"password\": \"{{session_password}}\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 401', () => pm.response.to.have.status(401));",
+              "if (pm.response.code !== 401) { pm.execution.setNextRequest(null); throw new Error('Prerequisite failed'); }",
+              "pm.test('No cache', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+              "pm.test(\"Generic credentials error\", () => { pm.expect(pm.response.json()).to.deep.equal({detail:'Invalid email or password.'}); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 Activate account",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Origin",
+            "value": "{{frontend_url}}"
+          }
+        ],
+        "url": "{{base_url}}activate/{{session_uid}}/{{session_activation}}/"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "if (pm.response.code !== 200) { pm.execution.setNextRequest(null); throw new Error('Prerequisite failed'); }",
+              "pm.test('No cache', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 Reject incorrect password",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Origin",
+            "value": "{{frontend_url}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}login/",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"email\": \"{{session_email}}\", \"password\": \"incorrect\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 401', () => pm.response.to.have.status(401));",
+              "if (pm.response.code !== 401) { pm.execution.setNextRequest(null); throw new Error('Prerequisite failed'); }",
+              "pm.test('No cache', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+              "pm.test(\"Generic credentials error\", () => { pm.expect(pm.response.json()).to.deep.equal({detail:'Invalid email or password.'}); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "05 Reject unknown account",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Origin",
+            "value": "{{frontend_url}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}login/",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"email\": \"unknown-session@example.com\", \"password\": \"{{session_password}}\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 401', () => pm.response.to.have.status(401));",
+              "if (pm.response.code !== 401) { pm.execution.setNextRequest(null); throw new Error('Prerequisite failed'); }",
+              "pm.test('No cache', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+              "pm.test(\"Generic credentials error\", () => { pm.expect(pm.response.json()).to.deep.equal({detail:'Invalid email or password.'}); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "06 Refresh without cookie",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Origin",
+            "value": "{{frontend_url}}"
+          }
+        ],
+        "url": "{{base_url}}token/refresh/"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+              "if (pm.response.code !== 400) { pm.execution.setNextRequest(null); throw new Error('Prerequisite failed'); }",
+              "pm.test('No cache', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "07 Logout without cookie",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Origin",
+            "value": "{{frontend_url}}"
+          }
+        ],
+        "url": "{{base_url}}logout/"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+              "if (pm.response.code !== 400) { pm.execution.setNextRequest(null); throw new Error('Prerequisite failed'); }",
+              "pm.test('No cache', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "08 Login sets HttpOnly cookies",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Origin",
+            "value": "{{frontend_url}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}login/",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"email\": \"{{session_email}}\", \"password\": \"{{session_password}}\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "if (pm.response.code !== 200) { pm.execution.setNextRequest(null); throw new Error('Prerequisite failed'); }",
+              "pm.test('No cache', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+              "pm.test(\"Exact login response\", () => { const data = pm.response.json(); pm.expect(data.user.id).to.be.a('number'); pm.expect(data).to.deep.equal({detail:'Login successful',user:{id:data.user.id,username:pm.variables.get('session_email')}}); });",
+              "pm.test(\"Credentialed CORS\", () => { pm.expect(pm.response.headers.get('Access-Control-Allow-Origin')).to.equal(pm.variables.get('frontend_url')); pm.expect(pm.response.headers.get('Access-Control-Allow-Credentials')).to.equal('true'); });",
+              "pm.test(\"access_token cookie attributes\", () => { const value = pm.response.headers.all().find(h => h.key.toLowerCase() === 'set-cookie' && h.value.startsWith('access_token=')).value; for (const attr of ['HttpOnly', 'SameSite=Lax', 'Path=/', 'Max-Age=1800']) pm.expect(value).to.include(attr); pm.expect(value).not.to.match(/;\\s*(Domain=|Secure(?:;|$))/i); });",
+              "pm.test(\"refresh_token cookie attributes\", () => { const value = pm.response.headers.all().find(h => h.key.toLowerCase() === 'set-cookie' && h.value.startsWith('refresh_token=')).value; for (const attr of ['HttpOnly', 'SameSite=Lax', 'Path=/', 'Max-Age=86400']) pm.expect(value).to.include(attr); pm.expect(value).not.to.match(/;\\s*(Domain=|Secure(?:;|$))/i); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "09 Reject foreign origin",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Origin",
+            "value": "https://foreign.example"
+          }
+        ],
+        "url": "{{base_url}}token/refresh/"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 403', () => pm.response.to.have.status(403));",
+              "if (pm.response.code !== 403) { pm.execution.setNextRequest(null); throw new Error('Prerequisite failed'); }",
+              "pm.test('No cache', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "10 Refresh with cookie jar",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Origin",
+            "value": "{{frontend_url}}"
+          }
+        ],
+        "url": "{{base_url}}token/refresh/"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "if (pm.response.code !== 200) { pm.execution.setNextRequest(null); throw new Error('Prerequisite failed'); }",
+              "pm.test('No cache', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+              "pm.test(\"Exact refresh body\", () => { const data = pm.response.json(); pm.expect(data.access).to.be.a('string').and.not.empty; pm.expect(data).to.deep.equal({detail:'Token refreshed',access:data.access}); });",
+              "pm.test(\"Refresh sets only the matching access cookie\", () => { const cookies = pm.response.headers.all().filter(h => h.key.toLowerCase() === 'set-cookie'); pm.expect(cookies).to.have.lengthOf(1); pm.expect(cookies[0].value).to.include('access_token=' + pm.response.json().access + ';'); });",
+              "pm.test(\"access_token cookie attributes\", () => { const value = pm.response.headers.all().find(h => h.key.toLowerCase() === 'set-cookie' && h.value.startsWith('access_token=')).value; for (const attr of ['HttpOnly', 'SameSite=Lax', 'Path=/', 'Max-Age=1800']) pm.expect(value).to.include(attr); pm.expect(value).not.to.match(/;\\s*(Domain=|Secure(?:;|$))/i); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "11 Logout expires both cookies",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Origin",
+            "value": "{{frontend_url}}"
+          }
+        ],
+        "url": "{{base_url}}logout/"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "if (pm.response.code !== 200) { pm.execution.setNextRequest(null); throw new Error('Prerequisite failed'); }",
+              "pm.test('No cache', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+              "pm.test(\"Exact logout body\", () => { pm.expect(pm.response.json()).to.deep.equal({detail:'Logout successful! All tokens will be deleted. Refresh token is now invalid.'}); });",
+              "pm.test(\"access_token cookie attributes\", () => { const value = pm.response.headers.all().find(h => h.key.toLowerCase() === 'set-cookie' && h.value.startsWith('access_token=')).value; for (const attr of ['HttpOnly', 'SameSite=Lax', 'Path=/', 'Max-Age=0']) pm.expect(value).to.include(attr); pm.expect(value).not.to.match(/;\\s*(Domain=|Secure(?:;|$))/i); });",
+              "pm.test(\"refresh_token cookie attributes\", () => { const value = pm.response.headers.all().find(h => h.key.toLowerCase() === 'set-cookie' && h.value.startsWith('refresh_token=')).value; for (const attr of ['HttpOnly', 'SameSite=Lax', 'Path=/', 'Max-Age=0']) pm.expect(value).to.include(attr); pm.expect(value).not.to.match(/;\\s*(Domain=|Secure(?:;|$))/i); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "12 Refresh after logout has no cookie",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Origin",
+            "value": "{{frontend_url}}"
+          }
+        ],
+        "url": "{{base_url}}token/refresh/"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+              "if (pm.response.code !== 400) { pm.execution.setNextRequest(null); throw new Error('Prerequisite failed'); }",
+              "pm.test('No cache', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

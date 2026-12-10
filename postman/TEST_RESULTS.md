@@ -152,6 +152,41 @@ return into `innerHTML`, so the activation header visibly contains `undefined`.
 Activation still succeeded. No frontend files were modified; retain for the
 later complete frontend review.
 
-Both API operations are marked complete in `API_CHECKLIST.md`. SMTP handoff,
+Registration and activation passed their API contract checks. SMTP handoff,
 real inbox receipt, login API/JWT cookies, reset, video processing and streaming
 remain unverified. These results do not establish full project acceptance.
+
+## Day 3 – 10 December 2026
+
+Django ran 39 tests on a temporary PostgreSQL database using
+`docker compose exec -T backend python manage.py test --verbosity 1`.
+The migration check reported no model changes or unapplied migrations. The
+first run found a test harness error when restoring cookies. The harness was
+corrected and all tests passed.
+
+The 11 session tests cover login with active and inactive accounts, uniform
+credential errors, access and refresh cookie flags, refresh after access
+expiration, missing or invalid refresh cookies, trusted origins, individual
+session revocation and invalidation on password change. A test-only route
+exercises the default cookie authentication policy. The video route is pending.
+
+Postman CLI locally ran the following collections with `--no-report-events
+--bail`. The account and session collections generate fresh test credentials.
+Email preparation used `python3 postman/prepare_activation.py` and the email
+run used the generated local environment.
+
+| Collection | Requests | Assertions | Failures |
+| --- | ---: | ---: | ---: |
+| Setup | 5 | 11 | 0 |
+| Registration and activation | 13 | 40 | 0 |
+| Cookie sessions | 12 | 37 | 0 |
+| Activation from worker email | 3 | 8 | 0 |
+| Total | 33 | 96 | 0 |
+
+In Chrome via Playwright, a local active test account logged in through the
+course frontend. The browser stored both HttpOnly cookies. Advancing its
+clock by 20 minutes triggered the frontend's real refresh interval. The
+request returned 200 and replaced the access cookie. Clicking Logout returned
+200, removed both cookies and redirected to the login page. The dashboard's
+video request stays outside this acceptance step because the video endpoint
+is scheduled for Day 5.

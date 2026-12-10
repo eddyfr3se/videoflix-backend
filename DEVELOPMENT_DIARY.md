@@ -31,3 +31,14 @@
   `undefined` display; no frontend files changed.
 - Checked off two API operations. Login, cookies and logout remain for Day 3;
   server deployment remains a final-stage task.
+
+## Day 3 – 10 December 2026
+
+- Added email login, cookie refresh and logout. Checked the exact response
+  bodies and the documented missing-refresh-cookie behavior.
+- Added per-login revocation and password-change invalidation. The access
+  cookie lasts 30 minutes by default alongside the frontend's 20-minute timer.
+- Passed 39 Django tests on PostgreSQL and 33 Postman requests with 96
+  assertions across four collections. Verified automatic refresh and logout
+  in Chrome with the course frontend.
+- Checked off five of ten operations. Password reset follows in Day 4.
