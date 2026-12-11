@@ -265,3 +265,21 @@ inbox remains unverified.
   against the public Nginx media path for the private playlist returned 404.
 - Eight API operations remain verified. The HLS outputs were probed locally.
   HTTP streaming and player playback are planned for Day 7.
+
+## Day 7 – 11 December 2026
+
+- Django ran 68 tests against PostgreSQL. The five new tests cover access
+  cookies, all three playlist and segment pairs, media types, credentialed
+  CORS, cache protection, missing or pending files and logout.
+- The local HLS Postman collection passed 17 requests and 35 assertions.
+  It followed relative segment URLs from each real playlist, verified
+  `application/vnd.apple.mpegurl` and `video/MP2T`, and checked 401 without
+  a valid session and 404 for missing or unsupported resources. Public
+  Nginx aliases for the original and the private playlist returned 404.
+- Chrome and Playwright opened a twelve-second test clip produced by the
+  running RQ worker and FFmpeg. The unchanged course frontend requested
+  the protected playlist and segments with the login cookie. The overlay
+  decoded frames at 854×480, 1280×720 and 1920×1080. After seeking to 8.5
+  seconds, playback continued and the third segment had returned 200.
+- All ten API operations are verified locally. Fullscreen, the full
+  frontend checklist and the server deployment have separate stages.

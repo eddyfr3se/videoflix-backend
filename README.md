@@ -8,7 +8,7 @@ Entwickelt im Rahmen des Weiterbildungsprogramms der Developer Akademie GmbH.
 
 The Docker stack supports account flows, admin video uploads and the protected
 video catalog. The RQ worker generates thumbnails and three HLS renditions.
-Eight of ten API operations are verified. Protected playback follows.
+All ten API operations are verified locally, including protected HLS playback.
 
 ## Requirements
 
@@ -100,7 +100,7 @@ Frontend revision checked: `eec23e014aabefacb22c02dbf1532aa3857ddd75`.
 - The web process and RQ worker share the same backend container filesystem.
 - Public thumbnails belong under `media/`, served directly by the supplied Nginx.
 - Video originals and HLS outputs belong under `private_media/`, outside the
-  public media directory. Protected streaming endpoints will serve them later.
+  public media directory. The API serves HLS to signed-in viewers.
 - Both media directories, `.env`, logs and temporary data are excluded from Git.
 
 The default email backend writes messages to `.local/emails/` for local checks.
@@ -177,8 +177,13 @@ edits keep the existing output. Replacing the original queues a fresh
 generation. Committed replacement and deletion remove the detached files.
 
 Nginx serves thumbnails under `/media/thumbnail/`. Originals and HLS files
-stay under `private_media/`. The protected streaming endpoints will serve
-the generated playlists and segments in the next stage.
+stay under `private_media/`. Sign in to the separate course frontend and
+select a ready video to play it. The player can switch between 480p, 720p
+and 1080p.
+
+The playlist at `/api/video/{movie_id}/{resolution}/index.m3u8` references
+relative segment URLs ending in `/`. Both playlist and segment requests
+require a valid access cookie.
 
 ## Checks
 

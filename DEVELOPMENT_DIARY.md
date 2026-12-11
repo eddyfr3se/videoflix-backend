@@ -73,3 +73,13 @@
 - Verified real RQ processing, a corrupt input, source replacement and
   deletion. Passed 63 Django tests and 12 Postman assertions.
 - Kept the API tally at eight of ten. Protected playback is the next stage.
+
+## Day 7 – 11 December 2026
+
+- Added protected HLS playlist and binary segment endpoints for ready videos.
+  Playlist links use the trailing slash expected by the segment route.
+- Passed 68 Django tests and 17 Postman requests with 35 assertions.
+  The public Nginx media path returned 404 for original and HLS files.
+- Played a worker-generated clip in the original course player in Chrome.
+  Verified all three resolutions, quality switching and playback after seeking.
+- Verified all ten API operations locally. The broader frontend check follows.
