@@ -83,3 +83,14 @@
 - Played a worker-generated clip in the original course player in Chrome.
   Verified all three resolutions, quality switching and playback after seeking.
 - Verified all ten API operations locally. The broader frontend check follows.
+
+## Day 8 – 11 December 2026
+
+- Checked all seven user stories in the original course frontend. Used a new
+  test account and followed the activation and reset links from local RQ emails.
+- Verified login, logout and denied catalog access after logout. Checked the
+  dashboard with three videos in two genres, newest first.
+- Played all three resolutions in Chrome and checked pause, seeking and the
+  native fullscreen button. Tested the player and legal pages at 390 × 844.
+- Recorded the remaining frontend issues in the test report. The backend and
+  the course frontend were unchanged.

@@ -283,3 +283,35 @@ inbox remains unverified.
   seconds, playback continued and the third segment had returned 200.
 - All ten API operations are verified locally. Fullscreen, the full
   frontend checklist and the server deployment have separate stages.
+
+## Day 8 – 11 December 2026
+
+Browser check against the unchanged Academy frontend from revision
+`eec23e014aabefacb22c02dbf1532aa3857ddd75`, the local Docker backend,
+and the running RQ worker. Chrome ran on desktop and with a 390 × 844
+touch viewport. The catalog contained three processed clips in two genres.
+
+| User story | Browser evidence | Open items |
+| --- | --- | --- |
+| 1. Registration | Login and registration links worked. Registration returned 201, an inactive account received 401 on login, the activation link from the local RQ email returned 200, and duplicate registration showed a generic 400 error. | The submit button stays enabled with empty fields or missing confirmation. The activation header shows `undefined`. |
+| 2. Login | Successful login returned 200, set both HttpOnly cookies and opened the dashboard. An unknown email and a wrong password produced the same 401 response. Both registration and password-reset links worked. | |
+| 3. Logout | The dashboard control returned 200, removed both session cookies and navigated to login. The catalog subsequently returned 401. | |
+| 4. Password reset | Known and unknown addresses received the same 200 response and UI message. The local RQ email contained matching HTML and plain-text links. Confirmation returned 200, the old password received 401 and the new password logged in. The generated HTML fit the 390 px Chrome viewport. | Mail delivery was verified with the local file backend. The HTML layout was checked in Chrome. |
+| 5. Video dashboard | The hero played the newest video. Three thumbnails loaded, and the two genre rows followed descending creation date. Selecting a card displayed its title in the hero. | Titles are in image alt text and the selected hero, with no visible labels on individual cards. |
+| 6. Playback | Chrome decoded 480p, 720p and 1080p after manual quality selection. Each quality returned 200 for a playlist and a segment. Keyboard play and pause worked. Playback continued after seeking forward to 8.2 s and back to 2.2 s. The native fullscreen button opened the overlay video in fullscreen, and exiting fullscreen restored the page. | |
+| 7. Legal information | Both footer links opened their pages. Both pages fit the 390 px viewport. | The privacy page contains sample copy, and the imprint contains sample contact details. Deployment requires the real information. |
+
+At 390 × 844, registration, login, dashboard, player, privacy and imprint fit
+the viewport without page-level horizontal overflow. The desktop Chrome
+touch emulation also verified dashboard selection, 720p playback, closing the
+player and logout.
+
+Frontend source locations for the findings:
+
+- `pages/auth/register.html` and `shared/js/auth.js` define the submit control
+  and validate when it is used.
+- `shared/js/header.js`, `getHeaderTemplate()` has no activation-page case.
+- `pages/video_list/video_list.js`, `videoTemplate()` renders thumbnail
+  alt text without a visible card title.
+- `pages/privacy/index.html` and `pages/imprint/index.html` contain the
+  legal placeholders.
