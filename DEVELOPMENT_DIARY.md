@@ -94,3 +94,11 @@
   native fullscreen button. Tested the player and legal pages at 390 × 844.
 - Recorded the remaining frontend issues in the test report. The backend and
   the course frontend were unchanged.
+
+### Day 8 follow-up
+
+- Fixed the registration button, activation header and card titles in the
+  separate local course frontend.
+- Rechecked registration, activation from a local email, card selection and
+  720p playback in Chrome, including the 390 × 844 touch viewport.
+- Kept the final hand-in to the local Docker check and the backend GitHub link.

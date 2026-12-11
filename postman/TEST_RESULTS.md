@@ -315,3 +315,21 @@ Frontend source locations for the findings:
   alt text without a visible card title.
 - `pages/privacy/index.html` and `pages/imprint/index.html` contain the
   legal placeholders.
+
+### Day 8 follow-up
+
+Rechecked the three UI fixes in the separate local course frontend.
+
+- Registration remained disabled for a blank form, invalid email, missing or
+  mismatched confirmation, missing consent and a short password. Correcting
+  the fields re-enabled the button on desktop and at 390 × 844. Submitting
+  valid data in Chrome returned 201.
+- The link from the actual local RQ activation email returned 200. The
+  activation header displayed a working login link and the page redirected to
+  login after successful activation.
+- Each video card showed its title in both the genre row and the newest row.
+  Selecting a card updated the hero and player titles. The selected video
+  played at 720p on desktop and at 390 × 844. The mobile dashboard had no
+  page-level horizontal overflow.
+
+The final hand-in uses the local Docker setup and the backend repository.
