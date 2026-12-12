@@ -102,3 +102,15 @@
 - Rechecked registration, activation from a local email, card selection and
   720p playback in Chrome, including the 390 × 844 touch viewport.
 - Kept the final hand-in to the local Docker check and the backend GitHub link.
+
+## Day 9 – 12 December 2026
+
+- Passed all 68 Django tests on PostgreSQL. Django reported no system
+  check issues and no pending model changes.
+- Rechecked all ten API operations with seven local Postman collections.
+  All 70 requests and 159 assertions passed, including activation and reset
+  links from the running RQ worker.
+- Uploaded a generated clip in the Django admin. The worker processed it,
+  and a normal viewer played all three HLS qualities and sought forward.
+- Recorded the endpoint results in the test report. The fresh-checkout
+  hand-in check follows on Day 10.

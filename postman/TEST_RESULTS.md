@@ -333,3 +333,40 @@ Rechecked the three UI fixes in the separate local course frontend.
   page-level horizontal overflow.
 
 The final hand-in uses the local Docker setup and the backend repository.
+
+## Day 9 – 12 December 2026
+
+Django ran 68 tests in Docker against the PostgreSQL test database. All passed.
+`manage.py check` and `makemigrations --check --dry-run` also passed.
+
+| Local Postman collection | Requests | Passing assertions |
+| --- | ---: | ---: |
+| Setup | 5 | 11 |
+| Account | 13 | 40 |
+| Sessions | 12 | 37 |
+| Activation email | 3 | 8 |
+| Password reset | 13 | 16 |
+| Video catalog | 7 | 12 |
+| Protected HLS | 17 | 35 |
+| **Total** | **70** | **159** |
+
+| API operation | Verified result |
+| --- | --- |
+| `POST /api/register/` | 201 with user and activation token, no login cookies. Invalid or duplicate data returned 400. |
+| `GET /api/activate/{uidb64}/{token}/` | 200 with the activation message, including a real local mail link. Invalid or reused link returned 400. |
+| `POST /api/login/` | 200 with the documented user response and two HttpOnly cookies. Wrong credentials or inactive account returned 401. |
+| `POST /api/logout/` | 200 with both cookies expired and the session revoked. Missing refresh cookie returned 400. |
+| `POST /api/token/refresh/` | 200 with matching access token in the response and cookie. Missing cookie returned 400 and invalid or revoked cookie returned 401. |
+| `POST /api/password_reset/` | 200 with the same response for known and unknown addresses. Missing email returned 400. |
+| `POST /api/password_confirm/{uidb64}/{token}/` | 200 using the link from the local worker email. Invalid or reused links and invalid passwords returned 400. The new password worked and the old session and password were rejected. |
+| `GET /api/video/` | 200 with the six documented fields, newest first. 401 without a session and after logout. The JPEG thumbnail loaded through Nginx. |
+| `GET /api/video/{movie_id}/{resolution}/index.m3u8` | 200 with a VOD playlist per quality and protected segment links. Missing or unsupported resources returned 404 and unauthenticated requests returned 401. |
+| `GET /api/video/{movie_id}/{resolution}/{segment}/` | 200 with nonempty MPEG-TS and private caching. Missing segment returned 404 and unauthenticated requests returned 401. |
+
+The browser check uploaded a generated clip through Django admin. The running
+RQ worker and FFmpeg processed it. A normal viewer loaded the catalog and
+generated thumbnail in the course frontend. Chrome decoded 480p, 720p and
+1080p and continued playing after seeking to 8.5 seconds.
+
+Email delivery used the local file backend. The generic catalog 500 listed in
+the endpoint documentation was outside the exercised cases.
