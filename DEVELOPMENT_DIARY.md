@@ -114,3 +114,13 @@
   and a normal viewer played all three HLS qualities and sought forward.
 - Recorded the endpoint results in the test report. The fresh-checkout
   hand-in check follows on Day 10.
+
+## Day 10 – 13 December 2026
+
+- Cloned the GitHub backend and started all four Docker services using a
+  fresh local environment and separate volumes. Moved setup to the top of
+  the README.
+- Passed 68 Django tests and rechecked all ten API operations on the clean
+  checkout, including both worker emails and the three HLS qualities.
+- Verified the original Docker files and the backend-only contents of the
+  current hand-in branch. Confirmed the repository opens without signing in.

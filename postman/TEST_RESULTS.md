@@ -370,3 +370,22 @@ generated thumbnail in the course frontend. Chrome decoded 480p, 720p and
 
 Email delivery used the local file backend. The generic catalog 500 listed in
 the endpoint documentation was outside the exercised cases.
+
+## Day 10 – 13 December 2026
+
+- A fresh GitHub clone with a new `.env` and separate Docker volumes started
+  PostgreSQL, Redis, the backend and Nginx on the documented port 8000.
+  Migrations and initial admin creation succeeded. The admin page and CSS
+  returned 200. Redis cache DB 1 and queue DB 0 were checked.
+- Django passed all 68 tests again. The system check, migration checks and
+  `pip check` passed. The seven Postman collection results are recorded
+  under Day 9.
+- A live HTTP check in the clean stack exercised all ten API operations,
+  including activation and password reset with the actual local worker
+  emails, login, refresh, logout and denied catalog access after logout.
+- The worker processed a generated clip with FFmpeg. The fresh catalog and
+  generated JPEG loaded. The HTTP check followed a playlist segment in
+  480p, 720p and 1080p. Browser playback was verified on Day 9.
+- All five supplied Docker files matched the pinned Academy starter byte
+  for byte. The repository was readable without an authenticated GitHub
+  session. The current hand-in branch contains the backend and documentation.

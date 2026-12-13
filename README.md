@@ -4,26 +4,17 @@ Django REST Framework backend for the Videoflix school project.
 
 Entwickelt im Rahmen des Weiterbildungsprogramms der Developer Akademie GmbH.
 
-## Current status
-
-The Docker stack supports account flows, admin video uploads and the protected
-video catalog. The RQ worker generates thumbnails and three HLS renditions.
-All ten API operations are verified locally, including protected HLS playback.
-
-## Requirements
-
-- Docker Desktop with Docker Compose.
-- Git for obtaining the backend and the separate Academy frontend.
-- Python 3 for serving the separate frontend locally.
-- Ports 8000 and 5500 available on the host.
-
-The original Academy setup uses Python 3.12 Alpine, PostgreSQL, Redis and Nginx.
-Its RQ worker runs inside the backend container. All backend dependencies are
-pinned in `requirements.txt`; the supplied Compose file uses `latest` image tags.
-
 ## Configure and start
 
-Run the following from the backend repository directory:
+Use Docker Desktop with Docker Compose, Git and Python 3. Keep port 8000
+available for the backend and port 5500 for the separate course frontend.
+
+```bash
+git clone https://github.com/eddyfr3se/videoflix-backend.git
+cd videoflix-backend
+```
+
+Create the local environment file from the template:
 
 ```bash
 cp .env.example .env
@@ -52,7 +43,7 @@ applies migrations, creates the local superuser if necessary, starts the RQ
 worker and then starts Gunicorn. Nginx exposes the application on port 8000.
 
 - Admin: <http://127.0.0.1:8000/admin/>
-- Planned API root: <http://127.0.0.1:8000/api/>
+- API root: <http://127.0.0.1:8000/api/>
 - Frontend origin: <http://127.0.0.1:5500>
 
 Sign in to Django admin with `DJANGO_SUPERUSER_EMAIL` and
@@ -94,6 +85,10 @@ catalog. Keep the frontend separate and preserve its license and attribution.
 Frontend revision checked: `eec23e014aabefacb22c02dbf1532aa3857ddd75`.
 
 ## Storage and background work
+
+The original Academy setup uses Python 3.12 Alpine, PostgreSQL, Redis and Nginx.
+Backend dependencies are pinned in `requirements.txt`. The supplied Compose
+file uses `latest` tags for its service images.
 
 - PostgreSQL contains the application data. No SQLite database is used.
 - Redis database 1 is the cache; database 0 contains the default RQ queue.
