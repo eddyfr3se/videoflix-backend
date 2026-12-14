@@ -400,8 +400,8 @@ the endpoint documentation was outside the exercised cases.
   backend for these collections.
 - With Django's SMTP backend, a local SMTP receiver accepted both the
   activation and reset messages. Both contained the expected links in
-  plain text and HTML. Delivery through an external provider to a real
-  inbox is still pending.
+  plain text and HTML. The separate [live GMX check](#live-gmx-mailbox-check)
+  below verifies delivery to an external inbox.
 - A fresh Django admin upload reached Ready via RQ and FFmpeg. A viewer
   loaded the generated thumbnail and played 480p, 720p and 1080p in Chrome.
   Playback continued after seeking to 8.5 seconds.
