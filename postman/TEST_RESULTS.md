@@ -412,5 +412,6 @@ the endpoint documentation was outside the exercised cases.
   the course frontend activated the test account. Login and logout both
   returned 200.
 - The password-reset request returned 200. The new reset message was visible
-  in the same GMX inbox. This live mailbox check ended at delivery. Password
-  confirmation and subsequent login were exercised in the local regression.
+  in the same GMX inbox. The delivered link changed the test account's
+  password in the course frontend. The login API returned 200 with the new
+  password and 401 with the old one.

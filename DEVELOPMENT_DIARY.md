@@ -139,3 +139,5 @@
 - Confirmed delivery of the activation and password-reset emails to a real
   GMX inbox. Activation succeeded via the delivered link, and the activated
   test account logged in successfully.
+- Completed the reset using the delivered link. Login returned 200 with
+  the new password and 401 with the old one.
