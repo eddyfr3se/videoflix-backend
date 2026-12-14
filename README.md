@@ -4,158 +4,89 @@ Django REST Framework backend for the Videoflix school project.
 
 Entwickelt im Rahmen des Weiterbildungsprogramms der Developer Akademie GmbH.
 
-## Configure and start
+## Quickstart
 
-Use Docker Desktop with Docker Compose, Git and Python 3. Keep port 8000
-available for the backend and port 5500 for the separate course frontend.
+Requires Docker Compose, Git and Python 3. Use ports 8000 and 5500.
 
 ```bash
 git clone https://github.com/eddyfr3se/videoflix-backend.git
 cd videoflix-backend
-```
-
-Create the local environment file from the template:
-
-```bash
 cp .env.example .env
 ```
 
-Do not overwrite an existing configured `.env`. Replace the placeholder values
-for `SECRET_KEY`, `DB_PASSWORD` and `DJANGO_SUPERUSER_PASSWORD` with separate,
-random local values. Keep `.env` private. For example, generate one value with:
+For an existing checkout, keep your current `.env`. Set unique local values
+for `SECRET_KEY`, `DB_PASSWORD` and `DJANGO_SUPERUSER_PASSWORD`, and fill in the
+[SMTP settings](#email). The backend starts with:
 
 ```bash
-python3 -c 'import secrets; print(secrets.token_urlsafe(48))'
-```
-
-Keep the provided variable names. Additional variables in `.env.example`
-configure CORS, the frontend URL and local email capture.
-
-```bash
-docker compose config --quiet
 docker compose up --build -d
-docker compose ps
-docker compose logs --tail=50 backend web
 ```
 
-The supplied entrypoint collects static files, checks/generates migrations,
-applies migrations, creates the local superuser if necessary, starts the RQ
-worker and then starts Gunicorn. Nginx exposes the application on port 8000.
+Open [Django admin](http://127.0.0.1:8000/admin/) and sign in with
+`DJANGO_SUPERUSER_EMAIL` and `DJANGO_SUPERUSER_PASSWORD` from `.env`.
 
-- Admin: <http://127.0.0.1:8000/admin/>
-- API root: <http://127.0.0.1:8000/api/>
-- Frontend origin: <http://127.0.0.1:5500>
-
-Sign in to Django admin with `DJANGO_SUPERUSER_EMAIL` and
-`DJANGO_SUPERUSER_PASSWORD` from your local `.env`. The retained username field
-keeps the custom account model compatible with the original entrypoint.
-Normal accounts default to inactive; superusers are active. Email is normalized
-to lowercase and has a case-insensitive database uniqueness constraint.
-
-If port 8000 is occupied, stop the conflicting local service before starting
-Videoflix. Do not change the supplied Docker files to work around a port conflict.
-If a failed start leaves the web container without its network attachment,
-free the port and recreate just that container:
+Run the separately supplied Academy frontend in a second terminal
+from the backend directory:
 
 ```bash
-docker compose up -d --force-recreate web
+python3 -m http.server 5500 --bind 127.0.0.1 --directory ../Videoflix_Frontend
 ```
 
-Stop Videoflix without removing database or media volumes:
+Open <http://127.0.0.1:5500>. The frontend uses
+<http://127.0.0.1:8000/api/>. See [Frontend setup](#frontend-setup) if you
+still need the course files.
 
-```bash
-docker compose stop
-```
+## Email
 
-## Separate frontend
+SMTP is the default. Keep the provider settings and credentials in `.env`.
 
-The Academy frontend is not included in this repository. Obtain it separately,
-subject to its own README, learning license and source notices:
+| Variable | Value |
+| --- | --- |
+| `EMAIL_BACKEND` | `django.core.mail.backends.smtp.EmailBackend` |
+| `EMAIL_HOST`, `EMAIL_PORT` | The provider's SMTP hostname and port |
+| `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD` | The provider's username and password or app password |
+| `DEFAULT_FROM_EMAIL` | A sender address authorized by the provider |
+| `EMAIL_USE_TLS`, `EMAIL_USE_SSL` | STARTTLS typically uses `True`, `False` on port 587. Implicit TLS typically uses `False`, `True` on port 465. Follow the provider's settings. |
+
+If an older `.env` selects the file backend, replace its `EMAIL_BACKEND`
+with the SMTP value above. Apply changes with
+`docker compose up -d --force-recreate backend`.
+
+Register a fresh account and open its activation link from the recipient's
+inbox. Sign in, then use **Forgot password?** and follow the reset link
+from the second email. Both links open the separate frontend, so use the
+same machine that serves it at `FRONTEND_BASE_URL`.
+
+To capture mail during local integration checks, explicitly set
+`EMAIL_BACKEND=django.core.mail.backends.filebased.EmailBackend`.
+Messages are then written to `.local/emails/`. Django's test runner
+captures messages in memory.
+
+## Frontend setup
+
+The course frontend is distributed separately under the Academy's license.
+Keep its license and source notices with that copy.
 
 ```bash
 git clone https://github.com/Developer-Akademie-Backendkurs/project.Videoflix.git ../Videoflix_Frontend
 git -C ../Videoflix_Frontend checkout eec23e014aabefacb22c02dbf1532aa3857ddd75
-python3 -m http.server 5500 --bind 127.0.0.1 --directory ../Videoflix_Frontend
 ```
-
-Open <http://127.0.0.1:5500>. The frontend already targets
-`http://127.0.0.1:8000/api/`. Sign in with an active account to view the video
-catalog. Keep the frontend separate and preserve its license and attribution.
-
-Frontend revision checked: `eec23e014aabefacb22c02dbf1532aa3857ddd75`.
 
 ## Storage and background work
 
-The original Academy setup uses Python 3.12 Alpine, PostgreSQL, Redis and Nginx.
-Backend dependencies are pinned in `requirements.txt`. The supplied Compose
-file uses `latest` tags for its service images.
-
-- PostgreSQL contains the application data. No SQLite database is used.
-- Redis database 1 is the cache; database 0 contains the default RQ queue.
-- The web process and RQ worker share the same backend container filesystem.
-- Public thumbnails belong under `media/`, served directly by the supplied Nginx.
-- Video originals and HLS outputs belong under `private_media/`, outside the
-  public media directory. The API serves HLS to signed-in viewers.
-- Both media directories, `.env`, logs and temporary data are excluded from Git.
-
-The default email backend writes messages to `.local/emails/` for local checks.
-It does not send SMTP mail. The Django test runner captures mail in memory.
-Registration creates an inactive account and queues activation mail after the
-database commit. The real RQ worker sends text and HTML alternatives. The link
-opens `pages/auth/activate.html?uid=...&token=...` in the separate frontend.
-Copy the entire link from the text part of the local mail and open it in a
-browser. Successful activation returns 200; invalid, expired or reused links
-return 400. `PASSWORD_RESET_TIMEOUT` sets link lifetime in seconds (default
-86400). The activation token uses a distinct signing salt from password reset.
-
-Registration returns exactly `user.id`, `user.email` and `token`, as required
-by the API documentation. This token is an activation token, not a login JWT.
-Because it is returned to the registering client, activation alone does not
-prove access to an email inbox. Actual mail receipt must be checked separately.
-
-Registration input errors return the same general message with 400; foreign
-browser origins receive 403. No JWT cookies are issued by these endpoints.
-The worker retries failed mail jobs twice. Queue submission failures are logged
-after commit: a 201 confirms account creation, not successful delivery. Inspect
-`docker compose logs backend` for errors. Failed jobs can be retried after
-fixing the mail configuration; if submission failed before a job existed,
-an administrator can queue a new message in `python manage.py shell`:
-
-```python
-from django.contrib.auth import get_user_model
-from auth_app.services import queue_activation_email
-from auth_app.tokens import activation_token
-
-user = get_user_model().objects.get(email="your-local-test-address@example.com")
-queue_activation_email(user.pk, activation_token.make_token(user))
-```
-
-To send SMTP mail later, configure the SMTP values and set
-`EMAIL_BACKEND=django.core.mail.backends.smtp.EmailBackend` locally.
-Apply environment changes with `docker compose up -d --force-recreate backend`.
-An SMTP acceptance result and receipt in the target inbox are separate checks.
+- PostgreSQL stores application data. Redis DB 1 holds the cache and DB 0
+  serves the RQ queue.
+- The backend runs Gunicorn and the RQ worker. Nginx serves thumbnails from
+  `media/`. Originals and HLS stay in `private_media/`.
+- Registration creates an inactive account and queues email after commit.
+  Activation and reset links can be used once. Their lifetime defaults to
+  one day and can be set with `PASSWORD_RESET_TIMEOUT`.
 
 ## Login session
 
-Login accepts an activated user's email and password. The response follows the
-contract by returning the email under `user.username`. The two host-only JWT
-cookies use `HttpOnly`, `SameSite=Lax` and path `/`. Local HTTP runs with Secure
-disabled. Set `JWT_COOKIE_SECURE=True` for HTTPS.
-
-Access defaults to 30 minutes and refresh to one day. The course frontend
-refreshes every 20 minutes. Refresh requires its cookie and returns the same
-new access token in the response cookie and documented `access` field. Logout
-requires the refresh cookie, expires both cookies and revokes that login.
-Other sessions stay usable. Changing the password invalidates the tokens
-previously issued for that account. The application validates trusted Origins
-on login, refresh and logout.
-
-## Password reset
-
-Open **Forgot password?** in the separate frontend. For a local account, open
-the reset link from the message in `.local/emails/`. After choosing a new
-password, log in again. Links expire after `PASSWORD_RESET_TIMEOUT` seconds
-and can be used once. Changing the password revokes existing API sessions.
+Login sets HttpOnly access and refresh cookies. The defaults are 30 minutes
+for access and one day for refresh. Logout revokes the current session.
+Resetting the password revokes sessions issued before the password change.
 
 ## Add a video
 
@@ -179,6 +110,22 @@ and 1080p.
 The playlist at `/api/video/{movie_id}/{resolution}/index.m3u8` references
 relative segment URLs ending in `/`. Both playlist and segment requests
 require a valid access cookie.
+
+## Troubleshooting
+
+```bash
+docker compose config --quiet
+docker compose ps
+docker compose logs --tail=50 backend web
+```
+
+For missing mail, check the worker logs for SMTP errors and check the
+recipient's spam folder. A registration response confirms account creation.
+Confirm delivery in the recipient's mailbox.
+
+If port 8000 is occupied, free it and recreate the web container with
+`docker compose up -d --force-recreate web`. Use `docker compose stop` to
+stop the stack while keeping its volumes.
 
 ## Checks
 

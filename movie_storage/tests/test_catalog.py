@@ -11,8 +11,8 @@ from django.urls import reverse
 from PIL import Image
 from rest_framework.test import APITestCase
 
-from .models import Video
-from .storage import PrivateVideoStorage
+from ..models import Video
+from ..storage import PrivateVideoStorage
 
 
 def make_thumbnail():

@@ -124,3 +124,12 @@
   checkout, including both worker emails and the three HLS qualities.
 - Verified the original Docker files and the backend-only contents of the
   current hand-in branch. Confirmed the repository opens without signing in.
+
+## Review follow-up – 14 December 2026
+
+- Set SMTP as the default and kept local file capture available for tests.
+  Shortened the README and separated startup from troubleshooting.
+- Moved the tests into app-level packages. Passed all 68 Django tests and
+  159 Postman assertions across all ten API operations.
+- Verified both messages with a local SMTP receiver and repeated the admin
+  upload and browser playback. Delivery to an external inbox is pending.

@@ -8,9 +8,9 @@ from django.contrib.auth import get_user_model
 from django.urls import reverse
 from rest_framework.test import APITestCase
 
-from .encoding import RESOLUTIONS
-from .media_files import stream_directory
-from .models import Video
+from ..encoding import RESOLUTIONS
+from ..media_files import stream_directory
+from ..models import Video
 
 SEGMENT = "segment_00000.ts"
 PLAYLIST = f"#EXTM3U\n#EXTINF:4.000000,\n{SEGMENT}\n#EXT-X-ENDLIST\n"

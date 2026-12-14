@@ -389,3 +389,19 @@ the endpoint documentation was outside the exercised cases.
 - All five supplied Docker files matched the pinned Academy starter byte
   for byte. The repository was readable without an authenticated GitHub
   session. The current hand-in branch contains the backend and documentation.
+
+## Review follow-up – 14 December 2026
+
+- Django discovered all 68 tests in the new app-level test packages.
+  All passed against PostgreSQL. `manage.py check` passed.
+- All seven Postman collections passed again with 70 requests and 159
+  assertions across all ten API operations. The running RQ worker wrote
+  activation and reset messages to the explicitly configured local file
+  backend for these collections.
+- With Django's SMTP backend, a local SMTP receiver accepted both the
+  activation and reset messages. Both contained the expected links in
+  plain text and HTML. Delivery through an external provider to a real
+  inbox is still pending.
+- A fresh Django admin upload reached Ready via RQ and FFmpeg. A viewer
+  loaded the generated thumbnail and played 480p, 720p and 1080p in Chrome.
+  Playback continued after seeking to 8.5 seconds.

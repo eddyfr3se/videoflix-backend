@@ -134,7 +134,7 @@ STORAGES = {
 }
 
 EMAIL_BACKEND = os.environ.get(
-    "EMAIL_BACKEND", "django.core.mail.backends.filebased.EmailBackend",
+    "EMAIL_BACKEND", "django.core.mail.backends.smtp.EmailBackend",
 )
 EMAIL_FILE_PATH = BASE_DIR / ".local" / "emails"
 EMAIL_HOST = os.environ.get("EMAIL_HOST", "smtp.example.com")

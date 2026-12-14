@@ -8,11 +8,11 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.db import transaction
 from django.test import TestCase
 
-from .media_files import stream_directory
-from .models import Video
-from .storage import PrivateVideoStorage
-from .tasks import process_video, publish_video
-from .workflow import enqueue_video, queue_existing_video
+from ..media_files import stream_directory
+from ..models import Video
+from ..storage import PrivateVideoStorage
+from ..tasks import process_video, publish_video
+from ..workflow import enqueue_video, queue_existing_video
 
 
 class VideoProcessingTests(TestCase):
