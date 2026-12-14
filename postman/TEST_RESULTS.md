@@ -405,3 +405,12 @@ the endpoint documentation was outside the exercised cases.
 - A fresh Django admin upload reached Ready via RQ and FFmpeg. A viewer
   loaded the generated thumbnail and played 480p, 720p and 1080p in Chrome.
   Playback continued after seeking to 8.5 seconds.
+
+### Live GMX mailbox check
+
+- The activation message was visible in the GMX inbox. Opening its link in
+  the course frontend activated the test account. Login and logout both
+  returned 200.
+- The password-reset request returned 200. The new reset message was visible
+  in the same GMX inbox. This live mailbox check ended at delivery. Password
+  confirmation and subsequent login were exercised in the local regression.

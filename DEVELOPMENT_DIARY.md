@@ -133,3 +133,9 @@
   159 Postman assertions across all ten API operations.
 - Verified both messages with a local SMTP receiver and repeated the admin
   upload and browser playback. Delivery to an external inbox is pending.
+
+### Live mailbox check
+
+- Confirmed delivery of the activation and password-reset emails to a real
+  GMX inbox. Activation succeeded via the delivered link, and the activated
+  test account logged in successfully.
